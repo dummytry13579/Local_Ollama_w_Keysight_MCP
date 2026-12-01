@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="workbench-token" content="{{ token }}">
+  <title>Keysight MCP Workbench</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<canvas id="sphereCanvas" aria-hidden="true"></canvas>
+<div id="sphereLabels" aria-hidden="true"></div>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div id="pipeline" class="pipeline" aria-label="Where the request is right now">
+      <span class="chip" data-phase="llm" title="The local model is working"><i></i>LLM (Qwen)</span>
+      <span class="chip" data-phase="approval" title="Waiting for your decision"><i></i>Your approval</span>
+      <span class="chip" data-phase="mcp" title="Keysight MCP server is working"><i></i>Keysight MCP</span>
+      <span class="chip" data-phase="guide" title="Searching the PDF manuals"><i></i>Manuals</span>
+    </div>
+    <div id="activityText" class="activity-text" role="status" aria-live="polite">Idle</div>
+    <button id="fxBtn" class="secondary small" title="Background sphere quality: Full, Light or Off">Sphere: Full</button>
+    <button id="gpuBtn" class="secondary small" aria-pressed="false" aria-controls="gpuWin">GPU monitor</button>
+  </div>
+</header>
+<main>
+  <div class="eyebrow">Local instrument control</div>
+  <h1>Keysight MCP Workbench</h1>
+  <p class="lead">Ask in plain English. <b>{{ model }}</b> picks Keysight tools and asks your approval before anything runs.</p>
+  <div class="row">
+    <span id="ollamaStatus" class="status">Ollama: checking…</span>
+    <span id="mcpStatus" class="status">Keysight MCP: checking…</span>
+    <span id="guideStatus" class="status">Manuals: checking…</span>
+  </div>
+
+  <section class="card">
+    <h2>Connection</h2>
+    <div class="grid2">
+      <div>
+        <label for="key">KMSIC_DB_KEY</label>
+        <input id="key" type="password" autocomplete="off" placeholder="Kept in memory only">
+        <p id="keyHint" class="hint"></p>
+      </div>
+      <div>
+        <label for="visa">Instrument VISA address</label>
+        <input id="visa" placeholder="e.g. TCPIP0::192.168.1.50::inst0::INSTR" autocomplete="off">
+        <p class="hint">Given to the model as context. You still review every call before it runs.</p>
+      </div>
+    </div>
+    <div class="row">
+      <button id="connectBtn">Connect</button>
+      <button id="disconnectBtn" class="secondary">Disconnect</button>
+      <button id="recheckBtn" class="secondary">Check services</button>
+      <span id="connectMsg" class="hint"></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Chat</h2>
+    <div id="chatlog" class="chatlog" aria-live="polite"></div>
+    <label for="question">Your message</label>
+    <textarea id="question" placeholder="e.g. What is the command to read the centre frequency on this analyser, and what does it return?"></textarea>
+    <div class="row">
+      <button id="sendBtn">Send</button>
+      <button id="resetBtn" class="secondary">New conversation</button>
+      <label class="check"><input id="auto" type="checkbox"> Auto-run lookup tools (<span id="lookupNames">resolve, describe, preview, search</span>)</label>
+      <span id="busyMsg" class="hint"></span>
+      <span id="memMeter" class="hint"></span>
+    </div>
+    <p class="hint">Tip: press the up arrow in the message box to recall your previous message, or click <b>Edit &amp; resend</b> under any of your messages.</p>
+  </section>
+
+  <details class="card" id="historyCard">
+    <summary>Chat history</summary>
+    <p class="hint">Every chat is saved in the <b>history</b> folder. Open one to continue it, with the model remembering it, or delete it.</p>
+    <div id="historyList"></div>
+  </details>
+
+  <details class="card">
+    <summary>Tool explorer (manual calls)</summary>
+    <label for="tools">Tool</label>
+    <select id="tools"><option>Connect to load tools…</option></select>
+    <p id="description" class="hint"></p>
+    <label>Input schema</label>
+    <pre id="schema">No schema loaded.</pre>
+    <label for="args">Arguments (JSON object)</label>
+    <textarea id="args" spellcheck="false">{}</textarea>
+    <button id="callBtn" class="danger">Review &amp; call tool</button>
+    <label>Result</label>
+    <pre id="result">No tool called yet.</pre>
+  </details>
+
+  <details class="card">
+    <summary>User guide PDFs</summary>
+    <p class="hint">Put searchable PDF manuals in the <b>userguide</b> folder, then refresh. The model can search them with its built-in manual tool. Scanned image-only PDFs need OCR first.</p>
+    <button id="guideBtn" class="secondary">Refresh guide index</button>
+    <p id="guideDetail" class="hint"></p>
+  </details>
+
+  <p class="hint footer">Local-only server at 127.0.0.1. Close the minimised server window to stop it.</p>
+</main>
+<div id="gpuWin" class="floatwin" role="dialog" aria-label="GPU usage trace" hidden>
+  <div id="gpuBar" class="floatbar" title="Drag to move">
+    <span id="gpuTitle">GPU usage</span>
+    <button id="gpuClose" class="iconbtn" aria-label="Close GPU monitor">&times;</button>
+  </div>
+  <div class="floatbody">
+    <canvas id="gpuCanvas" aria-label="GPU utilisation and memory over the last 90 seconds"></canvas>
+    <div class="gpu-legend">
+      <span><i class="key util"></i>GPU load <b id="gpuUtil">–</b></span>
+      <span><i class="key vram"></i>VRAM <b id="gpuMem">–</b></span>
+      <span id="gpuTemp"></span>
+    </div>
+    <div id="gpuMsg" class="hint"></div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='sphere.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
